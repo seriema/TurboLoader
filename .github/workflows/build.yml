@@ -61,7 +61,10 @@ jobs:
       - name: Configure
         shell: bash
         run: |
-          if ! cmake . -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > configure.log 2>&1; then
+          # The bundled LuaJIT has lua51.lib next to its headers, which CMake's Lua finder doesn't search.
+          LUA="$(cygpath -m "$GITHUB_WORKSPACE")/lib/win/LuaJIT-2.0.4/src"
+          if ! cmake . -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+              -DLUA_INCLUDE_DIR="$LUA" -DLUA_LIBRARY="$LUA/lua51.lib" > configure.log 2>&1; then
             # Surface the error as an annotation, which is readable without signing in.
             echo "::error title=Windows configure failed::$(tail -n 40 configure.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
             exit 1
