@@ -6,6 +6,7 @@
 #include <vector>
 #include <utility>
 #include <memory>
+#include <chrono>
 
 #include <glm/mat4x4.hpp>               // glm::mat4
 #include <glm/gtc/matrix_transform.hpp> // glm::translate, glm::rotate, glm::scale, glm::perspective
@@ -85,6 +86,8 @@ namespace RetroUi
 		shared_ptr< ComponentTransform > _c_transform;
 		shared_ptr< ComponentRender >    _c_render;
 		Renderer                         _renderer;
+		std::chrono::steady_clock::time_point _fps_start = std::chrono::steady_clock::now();
+		u32                              _fps_frames = 0;
 
 	public:
 		explicit SystemRenderer(
@@ -143,6 +146,17 @@ namespace RetroUi
 
 			_renderer.render();
 			_env->swap();
+
+			// Log frames per second once a second, to spot software rendering.
+			++_fps_frames;
+			auto now = std::chrono::steady_clock::now();
+			double elapsed = std::chrono::duration< double >( now - _fps_start ).count();
+			if ( elapsed >= 1.0 )
+			{
+				std::cout << "[fps] " << _fps_frames / elapsed << std::endl;
+				_fps_frames = 0;
+				_fps_start = now;
+			}
 		}
 	};
 }

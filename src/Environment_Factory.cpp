@@ -54,6 +54,10 @@ std::shared_ptr<RetroEnvironment::IManager> RetroEnvironment::Factory::create()
 		}
 	}
 
+	// "x11", "wayland" or "KMSDRM" on a Pi usually means desktop/Mesa rendering; "RPI" is the
+	// Broadcom driver, which the stock apt SDL2 on old Raspbian was not built with.
+	cout << "[Environment::Factory::create] SDL video driver: " << SDL_GetCurrentVideoDriver() << endl;
+
 	SDL_DisplayMode dispMode;
 	//SDL_GetDesktopDisplayMode(0, &dispMode);
 	SDL_GetCurrentDisplayMode(0, &dispMode);
