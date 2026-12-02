@@ -56,3 +56,23 @@ jobs:
         run: cmake -S . -B build -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
       - name: Build
         run: cmake --build build --config Debug --parallel
+
+  raspberry-pi-32bit:
+    name: Raspberry Pi OS style (32-bit ARM, emulated)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm
+      # Raspberry Pi OS is Debian armhf, so build in a 32-bit ARM Debian container.
+      # Build only: software OpenGL under emulation is too slow for the smoke test.
+      - name: Build in Debian armhf container
+        run: |
+          docker run --rm --platform linux/arm/v7 -v "$PWD":/src -w /src debian:bookworm bash -euxc '
+            apt-get update
+            apt-get install -y cmake g++ make \
+              libsdl2-dev libfreeimage-dev libfreetype-dev liblua5.1-0-dev libgl1-mesa-dev
+            cmake -S . -B build-arm -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+            cmake --build build-arm --parallel
+          '
