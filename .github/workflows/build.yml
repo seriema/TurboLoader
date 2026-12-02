@@ -3,6 +3,7 @@ name: Build
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   linux:
@@ -17,7 +18,7 @@ jobs:
           # Native 64-bit ARM, the closest hosted runner to a Raspberry Pi
           - { name: Linux ARM64, os: ubuntu-24.04-arm }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -34,15 +35,19 @@ jobs:
     name: macOS
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install dependencies
-        run: brew install sdl2 freeimage freetype lua@5.1
+        run: brew install sdl2 freeimage freetype
+      # Homebrew no longer ships Lua 5.1, so build it from source.
+      - name: Build Lua 5.1
+        run: |
+          curl -fsSL https://www.lua.org/ftp/lua-5.1.5.tar.gz | tar xz
+          make -C lua-5.1.5 macosx install INSTALL_TOP="$HOME/lua51"
       - name: Configure
         run: |
           cmake -S . -B build \
             -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
-            -DCMAKE_PREFIX_PATH="$(brew --prefix)" \
-            -DLUA_DIR="$(brew --prefix lua@5.1)"
+            -DCMAKE_PREFIX_PATH="$(brew --prefix);$HOME/lua51"
       - name: Build
         run: cmake --build build --parallel
 
@@ -50,18 +55,30 @@ jobs:
     name: Windows (Visual Studio, 32-bit)
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       # SDL2, FreeImage and LuaJIT are bundled under lib/win, built for 32-bit.
+      # The bundled lib paths are relative, so configure in-source like the old AppVeyor setup.
       - name: Configure
-        run: cmake -S . -B build -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+        shell: bash
+        run: |
+          if ! cmake . -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 > configure.log 2>&1; then
+            # Surface the error as an annotation, which is readable without signing in.
+            echo "::error title=Windows configure failed::$(tail -n 40 configure.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
       - name: Build
-        run: cmake --build build --config Debug --parallel
+        shell: bash
+        run: |
+          if ! cmake --build . --config Debug --parallel > build.log 2>&1; then
+            echo "::error title=Windows build failed::$(grep -E 'error|Error' build.log | head -n 25 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
 
   raspberry-pi-32bit:
     name: Raspberry Pi OS style (32-bit ARM, emulated)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: docker/setup-qemu-action@v3
         with:
           platforms: arm
