@@ -6,7 +6,6 @@
 #include <queue>
 
 // TODO Remove free image dependency from this file!
-#include <FreeImage.h>
 
 #include "platform.h"
 #include "Graphics_ShaderManager.h"

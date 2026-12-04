@@ -27,7 +27,6 @@ elseif(MSVC OR CYGWIN)
 
 	# set environmental path for our cmake/Find*.cmake scripts
 	set(ENV{SDL2DIR} win/SDL2-2.0.4)
-	set(ENV{FREEIMAGE_HOME} win/FreeImage-3.17.0)
 	set(ENV{LUA_DIR} win/LuaJIT-2.0.4/src)
 
 # Any other Unix: Linux (including CI) or Raspberry Pi
@@ -46,7 +45,6 @@ endif()
 
 # Dependencies installed on this machine. (see scripts/setup.sh or the readme.md)
 find_package(SDL2 REQUIRED)
-find_package(FreeImage REQUIRED)
 find_package(Lua51 REQUIRED) #Lua50, Lua51
 find_package(Freetype REQUIRED)
 
@@ -59,13 +57,13 @@ set(DEPENDENCIES_INCLUDES
 
 	# Dependencies installed on this machine.
 	${SDL2_INCLUDE_DIR}
-	${FreeImage_INCLUDE_DIRS}
 	${FREETYPE_INCLUDE_DIRS}
 	${LUA_INCLUDE_DIR}
 	${Luaudio_INCLUDE_DIRS}
 
 	# Dependencies in this directory.
 	${CMAKE_CURRENT_SOURCE_DIR}/common/glad/include
+	${CMAKE_CURRENT_SOURCE_DIR}/common/stb
 	${CMAKE_CURRENT_SOURCE_DIR}/common/glm-0.9.7.5
 	${MSDFGEN_INCLUDES}
 
@@ -75,13 +73,13 @@ set(DEPENDENCIES_INCLUDES
 set(DEPENDENCIES_SOURCES
 	${MSDFGEN_SOURCES}
 	${CMAKE_CURRENT_SOURCE_DIR}/common/glad/src/glad.c
+	${CMAKE_CURRENT_SOURCE_DIR}/common/stb/stb_image_impl.cpp
 	PARENT_SCOPE
 )
 
 set(DEPENDENCIES_LIBRARIES
 	${PLATFORM_SPECIFIC_LIBRARIES}
 	${SDL2_LIBRARY}
-	${FreeImage_LIBRARIES}
 	${FREETYPE_LIBRARIES}
 	${LUA_LIBRARIES}
 	${MSDFGEN_LIBRARIES}
