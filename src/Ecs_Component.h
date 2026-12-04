@@ -22,8 +22,10 @@ namespace RetroEcs
 	protected:
 		std::unordered_map< u32, u32 > _index;
 
+		// const_reference is "const U&" for most types, but a plain "bool" for
+		// std::vector<bool>, whose elements are bits and can't be referenced.
 		template< typename U >
-		inline const U& get( const std::vector<U>& a, Entity e )
+		inline typename std::vector<U>::const_reference get( const std::vector<U>& a, Entity e )
 		{
 			return a[ _index.at(e.id) ];
 		}
