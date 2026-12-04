@@ -34,7 +34,7 @@ elseif(MSVC OR CYGWIN)
 	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /MP") #multi-processor compilation
 	#set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} /MP") #multi-processor compilation
 
-# Check if we're running on Travis OR Raspberry Pi
+# Any other Unix: Linux (including CI) or Raspberry Pi
 elseif(UNIX OR EXISTS "/opt/vc/include/bcm_host.h")
 
 	MESSAGE(WARNING "Building for Raspberry Pi")
