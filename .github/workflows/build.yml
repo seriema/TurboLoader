@@ -23,7 +23,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake g++ xvfb \
-            libsdl2-dev libfreeimage-dev libfreetype-dev liblua5.1-0-dev libgl1-mesa-dev
+            libsdl2-dev libfreetype-dev liblua5.1-0-dev libgl1-mesa-dev
       - name: Configure
         run: cmake -S . -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5
       - name: Build
@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install dependencies
-        run: brew install sdl2 freeimage freetype
+        run: brew install sdl2 freetype
       # Homebrew no longer ships Lua 5.1, so build it from source.
       - name: Build Lua 5.1
         run: |
@@ -56,7 +56,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
-      # SDL2, FreeImage and LuaJIT are bundled under lib/win, built for 32-bit.
+      # SDL2 and LuaJIT are bundled under lib/win, built for 32-bit.
       # The bundled lib paths are relative, so configure in-source like the old Windows CI setup.
       - name: Configure
         shell: bash
@@ -92,7 +92,7 @@ jobs:
           docker run --rm --platform linux/arm/v7 -v "$PWD":/src -w /src debian:bookworm bash -euxc '
             apt-get update
             apt-get install -y cmake g++ make \
-              libsdl2-dev libfreeimage-dev libfreetype-dev liblua5.1-0-dev libgl1-mesa-dev
+              libsdl2-dev libfreetype-dev liblua5.1-0-dev libgl1-mesa-dev
             cmake -S . -B build-arm -DCMAKE_POLICY_VERSION_MINIMUM=3.5
             cmake --build build-arm --parallel
           '

@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include <FreeImage.h>
+#include <stb_image.h>
 #include <glm/vec2.hpp>
 
 #include "platform.h"
@@ -41,15 +41,13 @@ namespace RetroResource
 				const std::string & name = names[ i ].c_str();
 				const std::string & path = paths[ i ].c_str();
 
-				FIBITMAP * bitmap = nullptr;
-				u32 w, h;
+				unsigned char * bitmap = nullptr; // RGBA, 4 bytes per pixel
+				u32 w = 0, h = 0;
 
 				// TODO Assert path is valid, otherwise handle error.
 
-				load_FreeImage( path.c_str(), bitmap, w, h );
+				load_image( path.c_str(), bitmap, w, h );
 				// TODO Make sure no errors occured.
-
-				// TODO FreeImage loads in BGR format, convert to RGB.
 
 				Handle handle = _handle_manager.create();
 
@@ -84,7 +82,7 @@ namespace RetroResource
 				u32 i = _bitmaps.handle_index.at( handle.id );
 
 				std::string & name = _bitmaps.name[ i ];
-				FIBITMAP * bitmap = static_cast< FIBITMAP* >( _bitmaps.resource[ i ] );
+				unsigned char * bitmap = static_cast< unsigned char* >( _bitmaps.resource[ i ] );
 
 				Handle handle_last = _bitmaps.handle[ i_last ];
 				std::string & name_last = _bitmaps.name[ i_last ];
@@ -104,28 +102,27 @@ namespace RetroResource
 				--i_last;
 
 				_handle_manager.destroy( handle );
-				FreeImage_Unload( bitmap );
+				stbi_image_free( bitmap );
 			}
 		}
 
 	private:
-		bool load_FreeImage( const char * path, FIBITMAP *& bitmap, u32 & w, u32 & h )
+		bool load_image( const char * path, unsigned char *& bitmap, u32 & w, u32 & h )
 		{
-			FREE_IMAGE_FORMAT format = FreeImage_GetFileType( path, 0 );
-			bitmap = FreeImage_Load( format, path );
+			// OpenGL expects the first row at the bottom, stb_image gives the top row first.
+			stbi_set_flip_vertically_on_load( 1 );
 
+			int width = 0, height = 0, channels = 0;
+			bitmap = stbi_load( path, &width, &height, &channels, 4 ); // force RGBA
+			if ( bitmap == nullptr )
 			{
-				FIBITMAP* temp = bitmap;
-				bitmap = FreeImage_ConvertTo32Bits( bitmap );
-				FreeImage_Unload( temp );
+				std::cout << "[bitmap loader] FAIL could not load '" << path << "': " << stbi_failure_reason() << std::endl;
+				return false;
 			}
 
-			w = FreeImage_GetWidth( bitmap );
-			h = FreeImage_GetHeight( bitmap );
-
-			return true; // TODO return false or error if loading fails.
-
-			//imgdata = FreeImage_GetBits( img ); // TODO if img size isnt power of 2 then use FreeImage_ConvertToRawBits!
+			w = width;
+			h = height;
+			return true;
 		}
 	};
 }

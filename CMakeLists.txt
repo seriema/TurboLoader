@@ -109,6 +109,12 @@ add_library(turboloader-core
 	src/Ui_ComponentInteraction.h src/Ui_SystemInteraction.h
 )
 
+# The core code uses symbols from the dependency sources (glad, stb_image), so the
+# linker has to see turboloader-lib after turboloader-core.
+target_link_libraries(turboloader-core
+	turboloader-lib
+)
+
 # MAIN
 add_executable(turboloader
 	src/main.cpp

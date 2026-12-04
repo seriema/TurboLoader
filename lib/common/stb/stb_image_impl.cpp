@@ -1,0 +1,7 @@
+// Compiles stb_image once; the rest of the project only includes the header.
+#define STB_IMAGE_IMPLEMENTATION
+#define STBI_ONLY_PNG
+#define STBI_ONLY_BMP
+#define STBI_ONLY_JPEG
+#define STBI_ONLY_TGA
+#include "stb_image.h"
