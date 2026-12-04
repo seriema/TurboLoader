@@ -30,7 +30,7 @@ elseif(MSVC OR CYGWIN)
 	set(ENV{FREEIMAGE_HOME} win/FreeImage-3.17.0)
 	set(ENV{LUA_DIR} win/LuaJIT-2.0.4/src)
 
-# Check if we're running on Travis OR Raspberry Pi
+# Any other Unix: Linux (including CI) or Raspberry Pi
 elseif(UNIX OR EXISTS "/opt/vc/include/bcm_host.h")
 
 	set(PLATFORM_SPECIFIC_LIBRARIES

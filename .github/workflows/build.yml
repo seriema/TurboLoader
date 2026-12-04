@@ -1,0 +1,98 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # x86-64 desktop Linux
+          - { name: Linux x64,   os: ubuntu-24.04 }
+          # Native 64-bit ARM, the closest hosted runner to a Raspberry Pi
+          - { name: Linux ARM64, os: ubuntu-24.04-arm }
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++ xvfb \
+            libsdl2-dev libfreeimage-dev libfreetype-dev liblua5.1-0-dev libgl1-mesa-dev
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+      - name: Build
+        run: cmake --build build --parallel
+      - name: Smoke test (virtual display, software OpenGL ES)
+        run: xvfb-run -a ./turboloader-test
+
+  macos:
+    name: macOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install dependencies
+        run: brew install sdl2 freeimage freetype
+      # Homebrew no longer ships Lua 5.1, so build it from source.
+      - name: Build Lua 5.1
+        run: |
+          curl -fsSL https://www.lua.org/ftp/lua-5.1.5.tar.gz | tar xz
+          make -C lua-5.1.5 macosx install INSTALL_TOP="$HOME/lua51"
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_PREFIX_PATH="$(brew --prefix);$HOME/lua51"
+      - name: Build
+        run: cmake --build build --parallel
+
+  windows:
+    name: Windows (Visual Studio, 32-bit)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      # SDL2, FreeImage and LuaJIT are bundled under lib/win, built for 32-bit.
+      # The bundled lib paths are relative, so configure in-source like the old Windows CI setup.
+      - name: Configure
+        shell: bash
+        run: |
+          # The bundled LuaJIT has lua51.lib next to its headers, which CMake's Lua finder doesn't search.
+          LUA="$(cygpath -m "$GITHUB_WORKSPACE")/lib/win/LuaJIT-2.0.4/src"
+          if ! cmake . -A Win32 -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+              -DLUA_INCLUDE_DIR="$LUA" -DLUA_LIBRARY="$LUA/lua51.lib" > configure.log 2>&1; then
+            # Surface the error as an annotation, which is readable without signing in.
+            echo "::error title=Windows configure failed::$(tail -n 40 configure.log | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
+      - name: Build
+        shell: bash
+        run: |
+          if ! cmake --build . --config Debug --parallel > build.log 2>&1; then
+            echo "::error title=Windows build failed::$(grep -E 'error|Error' build.log | head -n 25 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+            exit 1
+          fi
+
+  raspberry-pi-32bit:
+    name: Raspberry Pi OS style (32-bit ARM, emulated)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: arm
+      # Raspberry Pi OS is Debian armhf, so build in a 32-bit ARM Debian container.
+      # Build only: software OpenGL under emulation is too slow for the smoke test.
+      - name: Build in Debian armhf container
+        run: |
+          docker run --rm --platform linux/arm/v7 -v "$PWD":/src -w /src debian:bookworm bash -euxc '
+            apt-get update
+            apt-get install -y cmake g++ make \
+              libsdl2-dev libfreeimage-dev libfreetype-dev liblua5.1-0-dev libgl1-mesa-dev
+            cmake -S . -B build-arm -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+            cmake --build build-arm --parallel
+          '
