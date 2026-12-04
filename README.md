@@ -1,6 +1,5 @@
 # TurboLoader
-[![Build Status](https://travis-ci.org/seriema/TurboLoader.svg?branch=master)](https://travis-ci.org/seriema/TurboLoader)
-[![Build status](https://ci.appveyor.com/api/projects/status/58mtcwqo6wgkq2tf?svg=true)](https://ci.appveyor.com/project/seriema/turboloader)
+[![Build](https://github.com/seriema/TurboLoader/actions/workflows/build.yml/badge.svg)](https://github.com/seriema/TurboLoader/actions/workflows/build.yml)
 
 
 ## Building the project

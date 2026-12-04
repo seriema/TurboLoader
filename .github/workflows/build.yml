@@ -57,7 +57,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       # SDL2, FreeImage and LuaJIT are bundled under lib/win, built for 32-bit.
-      # The bundled lib paths are relative, so configure in-source like the old AppVeyor setup.
+      # The bundled lib paths are relative, so configure in-source like the old Windows CI setup.
       - name: Configure
         shell: bash
         run: |
@@ -82,7 +82,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@v4
         with:
           platforms: arm
       # Raspberry Pi OS is Debian armhf, so build in a 32-bit ARM Debian container.
